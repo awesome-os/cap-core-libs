@@ -1,0 +1,110 @@
+name: Build & Release Core Libs (Tier 1)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1' # weekly Monday check
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-x64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq cmake ninja-build clang lld nasm pkg-config zstd curl
+
+      - name: Build Tier 1 shared libraries into /tmp/aos-core-prefix
+        run: |
+          set -euo pipefail
+          PREFIX=/tmp/aos-core-prefix
+          SRC=/tmp/aos-core-src
+          BLD=/tmp/aos-core-bld
+          mkdir -p "$PREFIX" "$SRC" "$BLD"
+
+          build_one() {
+            local name="$1" url="$2" subdir="$3"
+            shift 3
+            echo "::group::Build $name"
+            curl -fsSL "$url" -o "/tmp/${name}.tar.gz"
+            mkdir -p "$SRC/$name"
+            tar -xzf "/tmp/${name}.tar.gz" -C "$SRC/$name" --strip-components=1
+            local cmake_src="$SRC/$name"
+            if [ -n "$subdir" ]; then cmake_src="$SRC/$name/$subdir"; fi
+            cmake -S "$cmake_src" -B "$BLD/$name" -G Ninja \
+              -DCMAKE_C_COMPILER=clang \
+              -DCMAKE_CXX_COMPILER=clang++ \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+              -DCMAKE_INSTALL_LIBDIR=lib \
+              "$@"
+            cmake --build "$BLD/$name" -j "$(nproc)"
+            cmake --install "$BLD/$name"
+            echo "::endgroup::"
+          }
+
+          build_one expat "https://github.com/libexpat/libexpat/archive/refs/tags/R_2_6_4.tar.gz" "expat" \
+            -DEXPAT_BUILD_TESTS=OFF -DEXPAT_BUILD_EXAMPLES=OFF -DEXPAT_BUILD_TOOLS=OFF -DEXPAT_BUILD_DOCS=OFF -DEXPAT_SHARED_LIBS=ON
+
+          build_one brotli "https://github.com/google/brotli/archive/refs/tags/v1.1.0.tar.gz" "" \
+            -DBROTLI_BUILD_TOOLS=OFF -DBUILD_SHARED_LIBS=ON -DBUILD_TESTING=OFF
+
+          build_one libwebp "https://github.com/webmproject/libwebp/archive/refs/tags/v1.5.0.tar.gz" "" \
+            -DBUILD_SHARED_LIBS=ON -DWEBP_BUILD_ANIM_UTILS=OFF -DWEBP_BUILD_CWEBP=OFF -DWEBP_BUILD_DWEBP=OFF \
+            -DWEBP_BUILD_GIF2WEBP=OFF -DWEBP_BUILD_IMG2WEBP=OFF -DWEBP_BUILD_VWEBP=OFF \
+            -DWEBP_BUILD_WEBPINFO=OFF -DWEBP_BUILD_WEBPMUX=OFF -DWEBP_BUILD_EXTRAS=OFF -DWEBP_BUILD_LIBWEBPMUX=ON
+
+          build_one libjpeg-turbo "https://github.com/libjpeg-turbo/libjpeg-turbo/archive/refs/tags/3.1.0.tar.gz" "" \
+            -DENABLE_SHARED=ON -DENABLE_STATIC=OFF -DWITH_TURBOJPEG=ON
+
+      - name: Verify pkg-config & strip shared objects
+        run: |
+          set -euo pipefail
+          PREFIX=/tmp/aos-core-prefix
+          export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
+          for pc in expat libbrotlidec libbrotlienc libbrotlicommon libwebp libwebpdemux libwebpmux libturbojpeg libjpeg; do
+            echo "PKG $pc $(pkg-config --modversion "$pc") | $(pkg-config --cflags --libs "$pc")"
+          done
+          find "$PREFIX/lib" -maxdepth 1 -name '*.so*' -type f -exec strip --strip-unneeded {} +
+          ls -lh "$PREFIX/lib"/*.so*
+
+      - name: Pack & emit SHA512SUMS.txt + manifest.json
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/out
+          ASSET="cap-core-libs-tier1-linux-x64.tar.zst"
+          tar -C /tmp/aos-core-prefix -cf - . | zstd -T0 -19 -o "/tmp/out/${ASSET}"
+          (cd /tmp/out && sha512sum "$ASSET" > SHA512SUMS.txt)
+          cat > /tmp/out/manifest.json <<EOF
+          {
+            "name": "cap-core-libs",
+            "tier": 1,
+            "triplet": "x86_64-unknown-linux-gnu",
+            "asset": "${ASSET}",
+            "commit": "${GITHUB_SHA}",
+            "libraries": {
+              "expat": "2.6.4",
+              "brotli": "1.1.0",
+              "libwebp": "1.5.0",
+              "libjpeg-turbo": "3.1.0"
+            },
+            "isVerified": true
+          }
+          EOF
+          ls -lh /tmp/out
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="tier1-latest"
+          gh release create "$TAG" --title "cap-core-libs Tier 1 (linux-x64)" \
+            --notes "Automated shared C/C++ leaf builds (expat 2.6.4, brotli 1.1.0, libwebp 1.5.0, libjpeg-turbo 3.1.0) with pkg-config and SHA512SUMS.txt." || true
+          gh release upload "$TAG" /tmp/out/cap-core-libs-tier1-linux-x64.tar.zst /tmp/out/SHA512SUMS.txt /tmp/out/manifest.json --clobber

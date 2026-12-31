@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "kind": "awesome-os/cap-core-libs",
+  "tier": 1,
+  "triplet": "x86_64-unknown-linux-gnu",
+  "libraries": [
+    {
+      "name": "expat",
+      "version": "2.6.4",
+      "url": "https://github.com/libexpat/libexpat/archive/refs/tags/R_2_6_4.tar.gz",
+      "pkgConfig": ["expat"],
+      "cmakeArgs": ["-DEXPAT_BUILD_TESTS=OFF", "-DEXPAT_BUILD_EXAMPLES=OFF", "-DEXPAT_BUILD_TOOLS=OFF", "-DEXPAT_BUILD_DOCS=OFF", "-DEXPAT_SHARED_LIBS=ON"]
+    },
+    {
+      "name": "brotli",
+      "version": "1.1.0",
+      "url": "https://github.com/google/brotli/archive/refs/tags/v1.1.0.tar.gz",
+      "pkgConfig": ["libbrotlidec", "libbrotlienc", "libbrotlicommon"],
+      "cmakeArgs": ["-DBROTLI_BUILD_TOOLS=OFF", "-DBUILD_SHARED_LIBS=ON", "-DBUILD_TESTING=OFF"]
+    },
+    {
+      "name": "libwebp",
+      "version": "1.5.0",
+      "url": "https://github.com/webmproject/libwebp/archive/refs/tags/v1.5.0.tar.gz",
+      "pkgConfig": ["libwebp", "libwebpdemux", "libwebpmux"],
+      "cmakeArgs": ["-DBUILD_SHARED_LIBS=ON", "-DWEBP_BUILD_ANIM_UTILS=OFF", "-DWEBP_BUILD_CWEBP=OFF", "-DWEBP_BUILD_DWEBP=OFF", "-DWEBP_BUILD_GIF2WEBP=OFF", "-DWEBP_BUILD_IMG2WEBP=OFF", "-DWEBP_BUILD_VWEBP=OFF", "-DWEBP_BUILD_WEBPINFO=OFF", "-DWEBP_BUILD_WEBPMUX=OFF", "-DWEBP_BUILD_EXTRAS=OFF", "-DWEBP_BUILD_LIBWEBPMUX=ON"]
+    },
+    {
+      "name": "libjpeg-turbo",
+      "version": "3.1.0",
+      "url": "https://github.com/libjpeg-turbo/libjpeg-turbo/archive/refs/tags/3.1.0.tar.gz",
+      "pkgConfig": ["libturbojpeg", "libjpeg"],
+      "cmakeArgs": ["-DENABLE_SHARED=ON", "-DENABLE_STATIC=OFF", "-DWITH_TURBOJPEG=ON"]
+    }
+  ],
+  "plannedTiers": {
+    "tier2": ["libpng", "freetype", "harfbuzz"],
+    "tier3": ["zlib-ng (compat)"]
+  }
+}
