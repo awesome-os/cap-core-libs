@@ -1,4 +1,4 @@
-name: Build & Release Core Libs (Tier 1 + 2)
+name: Build & Release Core Libs (Tier 1 + 2 + 3)
 
 on:
   push:
@@ -51,6 +51,10 @@ jobs:
             echo "::endgroup::"
           }
 
+          # Tier 3 built first so libpng & freetype link directly against our zlib-ng (compat ABI)
+          build_one zlib-ng "https://github.com/zlib-ng/zlib-ng/archive/refs/tags/2.2.4.tar.gz" "" \
+            -DZLIB_COMPAT=ON -DZLIB_ENABLE_TESTS=OFF -DBUILD_SHARED_LIBS=ON
+
           # Tier 1
           build_one expat "https://github.com/libexpat/libexpat/archive/refs/tags/R_2_6_4.tar.gz" "expat" \
             -DEXPAT_BUILD_TESTS=OFF -DEXPAT_BUILD_EXAMPLES=OFF -DEXPAT_BUILD_TOOLS=OFF -DEXPAT_BUILD_DOCS=OFF -DEXPAT_SHARED_LIBS=ON
@@ -82,7 +86,7 @@ jobs:
           set -euo pipefail
           PREFIX=/tmp/aos-core-prefix
           export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
-          for pc in expat libbrotlidec libbrotlienc libbrotlicommon libwebp libwebpdemux libwebpmux libturbojpeg libjpeg libpng libpng16 freetype2 harfbuzz harfbuzz-subset; do
+          for pc in zlib expat libbrotlidec libbrotlienc libbrotlicommon libwebp libwebpdemux libwebpmux libturbojpeg libjpeg libpng libpng16 freetype2 harfbuzz harfbuzz-subset; do
             echo "PKG $pc $(pkg-config --modversion "$pc") | $(pkg-config --cflags --libs "$pc")"
           done
           find "$PREFIX/lib" -maxdepth 1 -name '*.so*' -type f -exec strip --strip-unneeded {} +
@@ -98,11 +102,12 @@ jobs:
           cat > /tmp/out/manifest.json <<EOF
           {
             "name": "cap-core-libs",
-            "tiers": [1, 2],
+            "tiers": [1, 2, 3],
             "triplet": "x86_64-unknown-linux-gnu",
             "asset": "${ASSET}",
             "commit": "${GITHUB_SHA}",
             "libraries": {
+              "zlib-ng": "2.2.4 (compat)",
               "expat": "2.6.4",
               "brotli": "1.1.0",
               "libwebp": "1.5.0",
@@ -122,6 +127,6 @@ jobs:
         run: |
           set -euo pipefail
           TAG="core-libs-latest"
-          gh release create "$TAG" --title "cap-core-libs Tier 1 + 2 (linux-x64)" \
-            --notes "Automated shared C/C++ leaf builds (expat 2.6.4, brotli 1.1.0, libwebp 1.5.0, libjpeg-turbo 3.1.0, libpng 1.6.45, freetype 2.13.3, harfbuzz 10.2.0) with pkg-config and SHA512SUMS.txt." || true
+          gh release create "$TAG" --title "cap-core-libs Tier 1 + 2 + 3 (linux-x64)" \
+            --notes "Automated shared C/C++ leaf builds (zlib-ng 2.2.4 compat, expat 2.6.4, brotli 1.1.0, libwebp 1.5.0, libjpeg-turbo 3.1.0, libpng 1.6.45, freetype 2.13.3, harfbuzz 10.2.0) with pkg-config and SHA512SUMS.txt." || true
           gh release upload "$TAG" /tmp/out/cap-core-libs-linux-x64.tar.zst /tmp/out/SHA512SUMS.txt /tmp/out/manifest.json --clobber

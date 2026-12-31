@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "kind": "awesome-os/cap-core-libs",
+  "tier": 3,
+  "triplet": "x86_64-unknown-linux-gnu",
+  "libraries": [
+    {
+      "name": "zlib-ng",
+      "version": "2.2.4",
+      "url": "https://github.com/zlib-ng/zlib-ng/archive/refs/tags/2.2.4.tar.gz",
+      "pkgConfig": ["zlib"],
+      "cmakeArgs": ["-DZLIB_COMPAT=ON", "-DZLIB_ENABLE_TESTS=OFF", "-DBUILD_SHARED_LIBS=ON"]
+    }
+  ]
+}
