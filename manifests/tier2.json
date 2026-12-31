@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "kind": "awesome-os/cap-core-libs",
+  "tier": 2,
+  "triplet": "x86_64-unknown-linux-gnu",
+  "libraries": [
+    {
+      "name": "libpng",
+      "version": "1.6.45",
+      "url": "https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.45.tar.gz",
+      "pkgConfig": ["libpng", "libpng16"],
+      "cmakeArgs": ["-DPNG_SHARED=ON", "-DPNG_STATIC=OFF", "-DPNG_TESTS=OFF", "-DPNG_TOOLS=OFF"]
+    },
+    {
+      "name": "freetype",
+      "version": "2.13.3",
+      "url": "https://gitlab.freedesktop.org/freetype/freetype/-/archive/VER-2-13-3/freetype-VER-2-13-3.tar.gz",
+      "pkgConfig": ["freetype2"],
+      "cmakeArgs": ["-DBUILD_SHARED_LIBS=ON", "-DFT_REQUIRE_ZLIB=TRUE", "-DFT_DISABLE_HARFBUZZ=TRUE"]
+    },
+    {
+      "name": "harfbuzz",
+      "version": "10.2.0",
+      "url": "https://github.com/harfbuzz/harfbuzz/archive/refs/tags/10.2.0.tar.gz",
+      "pkgConfig": ["harfbuzz", "harfbuzz-subset"],
+      "cmakeArgs": ["-DBUILD_SHARED_LIBS=ON", "-DHB_HAVE_FREETYPE=ON", "-DHB_BUILD_SUBSET=ON", "-DHB_BUILD_TESTS=OFF", "-DHB_HAVE_GLIB=OFF", "-DHB_HAVE_ICU=OFF"]
+    }
+  ]
+}
