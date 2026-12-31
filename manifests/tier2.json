@@ -20,8 +20,8 @@
     },
     {
       "name": "harfbuzz",
-      "version": "10.2.0",
-      "url": "https://github.com/harfbuzz/harfbuzz/archive/refs/tags/10.2.0.tar.gz",
+      "version": "12.3.2",
+      "url": "https://github.com/harfbuzz/harfbuzz/archive/refs/tags/12.3.2.tar.gz",
       "pkgConfig": ["harfbuzz", "harfbuzz-subset"],
       "cmakeArgs": ["-DBUILD_SHARED_LIBS=ON", "-DHB_HAVE_FREETYPE=ON", "-DHB_BUILD_SUBSET=ON", "-DHB_BUILD_TESTS=OFF", "-DHB_HAVE_GLIB=OFF", "-DHB_HAVE_ICU=OFF"]
     }
